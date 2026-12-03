@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Yoga Room Reservation Page</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  .wrap { min-height: 100vh; background: linear-gradient(135deg, #1e40af 0%, #1e3a8a 100%); padding: 20px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  .card { max-width: 600px; margin: 0 auto; background: white; border-radius: 16px; box-shadow: 0 20px 60px rgba(0,0,0,0.3); overflow: hidden; }
+  .head { background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%); padding: 40px 30px; color: white; text-align: center; }
+  .head h1 { margin: 0 0 8px; font-size: 28px; font-weight: 700; }
+  .head p { margin: 0; opacity: 0.9; font-size: 14px; }
+  form { padding: 30px; }
+  .field { margin-bottom: 24px; }
+  .field.last { margin-bottom: 32px; }
+  label { display: block; margin-bottom: 8px; font-size: 14px; font-weight: 600; color: #1f2937; }
+  label .req { color: #ef4444; }
+  .input { width: 100%; padding: 12px; font-size: 16px; border: 2px solid #e5e7eb; border-radius: 8px; outline: none; box-sizing: border-box; font-family: inherit; }
+  .input:focus { border-color: #2563eb; }
+  textarea.input { resize: vertical; }
+  .hint { color: #6b7280; font-size: 14px; margin: 0; }
+  .hint.loading { color: #2563eb; }
+  .slots { display: grid; gap: 10px; }
+  .slot { padding: 14px; font-size: 16px; font-weight: 600; border: 2px solid #e5e7eb; border-radius: 8px; background: white; color: #374151; cursor: pointer; transition: all 0.2s; text-decoration: none; font-family: inherit; }
+  .slot.selected { border-color: #2563eb; background: #dbeafe; color: #1e40af; }
+  .slot:disabled { background: #f3f4f6; color: #9ca3af; cursor: not-allowed; text-decoration: line-through; }
+  .drop { border: 2px dashed #e5e7eb; border-radius: 8px; padding: 30px; text-align: center; background: #f9fafb; transition: all 0.2s; cursor: pointer; }
+  .drop.drag { border-color: #2563eb; background: #eff6ff; }
+  .drop .icon { font-size: 48px; margin-bottom: 12px; }
+  .drop img { max-width: 100%; max-height: 200px; border-radius: 8px; margin-bottom: 12px; }
+  .drop .done { color: #16a34a; font-size: 14px; font-weight: 500; margin: 0; }
+  .submit { width: 100%; padding: 16px; font-size: 18px; font-weight: 700; color: white; background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%); border: none; border-radius: 8px; cursor: pointer; transition: all 0.2s; box-shadow: 0 4px 12px rgba(37,99,235,0.3); font-family: inherit; }
+  .submit:disabled { background: #9ca3af; cursor: not-allowed; box-shadow: none; }
+  .msg { margin-top: 20px; padding: 16px; border-radius: 8px; font-size: 14px; font-weight: 500; text-align: center; }
+  .msg.success { background: #dcfce7; color: #166534; }
+  .msg.error { background: #fee2e2; color: #991b1b; }
+  .foot { max-width: 600px; margin: 20px auto 0; text-align: center; color: white; font-size: 14px; opacity: 0.8; }
+  .foot p { margin: 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <div class="head">
+      <h1>사생위원회 요가실 예약</h1>
+      <p>Student Residence Committee Yoga Room Reservation</p>
+    </div>
+    <form id="form" novalidate>
+      <div class="field">
+        <label>예약 날짜 <span class="req">*</span></label>
+        <input id="date" class="input" type="date">
+      </div>
+      <div class="field">
+        <label>시간대 선택 <span class="req">*</span></label>
+        <div id="slotArea"><p class="hint">먼저 날짜를 선택해주세요</p></div>
+      </div>
+      <div class="field">
+        <label>대표자명 <span class="req">*</span></label>
+        <input id="representativeName" class="input" type="text" placeholder="홍길동">
+      </div>
+      <div class="field">
+        <label>학번 <span class="req">*</span></label>
+        <input id="studentId" class="input" type="text" placeholder="20241234">
+      </div>
+      <div class="field">
+        <label>전화번호 <span class="req">*</span></label>
+        <input id="phoneNumber" class="input" type="tel" placeholder="010-1234-5678">
+      </div>
+      <div class="field">
+        <label>총 인원 <span class="req">*</span></label>
+        <input id="totalRenters" class="input" type="number" placeholder="5" min="1">
+      </div>
+      <div class="field">
+        <label>기타 대여자 (대표자 제외 인원) <span class="req">*</span></label>
+        <textarea id="otherRenters" class="input" rows="3" placeholder="김철수, 이영희, 박민수..."></textarea>
+      </div>
+      <div class="field last">
+        <label>학생증 사진/모바일 ID 캡처 <span class="req">*</span></label>
+        <div id="drop" class="drop">
+          <div id="dropInner">
+            <div class="icon">📷</div>
+            <p class="hint">클릭하여 파일 선택 또는 드래그 앤 드롭</p>
+          </div>
+          <input id="fileInput" type="file" accept="image/*" style="display:none">
+        </div>
+      </div>
+      <button id="submit" class="submit" type="submit">예약 신청하기</button>
+      <div id="msg" class="msg" hidden></div>
+    </form>
+  </div>
+  <div class="foot"><p>문의 : 카카오톡 채널 [한림대학교 사생위원회]</p></div>
+</div>
+
+<script>
+// ▼▼▼ Apps Script 배포 후 받은 웹 앱 URL을 여기에 붙여넣으세요 ▼▼▼
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyG4E4HdrQHCbUJ618gPLfzUtismTXSGtUMz-L60FQoxUkXbjUpjsmffd6kYD_uQ8tK2w/exec";
+
+const SLOTS = ["12:00-14:00", "14:00-16:00", "16:00-18:00", "18:00-20:00", "20:00-22:00"];
+
+const $ = (id) => document.getElementById(id);
+const state = { date: "", slot: "", booked: [], loading: false, image: null };
+
+function showMsg(type, text) {
+  const m = $("msg");
+  if (!type) { m.hidden = true; return; }
+  m.className = "msg " + type; m.textContent = text; m.hidden = false;
+}
+
+function todayLocal() {
+  const d = new Date();
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().split("T")[0];
+}
+$("date").min = todayLocal();
+
+function renderSlots() {
+  const area = $("slotArea");
+  if (!state.date) { area.innerHTML = '<p class="hint">먼저 날짜를 선택해주세요</p>'; return; }
+  if (state.loading) { area.innerHTML = '<p class="hint loading">예약 가능 시간 확인 중...</p>'; return; }
+  const grid = document.createElement("div");
+  grid.className = "slots";
+  SLOTS.forEach((s) => {
+    const booked = state.booked.includes(s);
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "slot" + (state.slot === s ? " selected" : "");
+    b.disabled = booked;
+    b.textContent = s + " " + (booked ? "(예약됨)" : "");
+    b.onclick = () => { if (!booked) { state.slot = s; renderSlots(); } };
+    grid.appendChild(b);
+  });
+  area.innerHTML = ""; area.appendChild(grid);
+}
+
+async function loadBookings(date) {
+  state.loading = true; renderSlots();
+  try {
+    const res = await fetch(`${SCRIPT_URL}?date=${encodeURIComponent(date)}`);
+    const data = await res.json();
+    state.booked = data.bookedSlots || [];
+    if (data.blockedReason) showMsg("error", data.blockedReason);
+  } catch (e) {
+    console.error("예약 조회 실패:", e);
+    state.booked = [];
+  } finally {
+    state.loading = false; renderSlots();
+  }
+}
+
+function isWeekend(d) {
+  const day = new Date(`${d}T00:00:00`).getDay();
+  return day === 0 || day === 6;
+}
+
+$("date").addEventListener("change", (e) => {
+  const v = e.target.value;
+  if (v && isWeekend(v)) {
+    showMsg("error", "주말(토, 일)에는 예약이 불가능합니다.");
+    e.target.value = ""; state.date = ""; state.slot = ""; renderSlots();
+    return;
+  }
+  showMsg(null);
+  state.date = v; state.slot = "";
+  if (v) loadBookings(v); else renderSlots();
+});
+
+// ---- 이미지 업로드 (최대 1200px, JPEG 0.8로 축소) ----
+function handleFile(file) {
+  if (!file.type.startsWith("image/")) { showMsg("error", "이미지 파일만 업로드 가능합니다."); return; }
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      let w = img.width, h = img.height; const max = 1200;
+      if (w > h && w > max) { h = h * max / w; w = max; } else if (h > max) { w = w * max / h; h = max; }
+      canvas.width = w; canvas.height = h;
+      canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+      state.image = canvas.toDataURL("image/jpeg", 0.8);
+      renderImage(); showMsg(null);
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+function renderImage() {
+  $("dropInner").innerHTML = state.image
+    ? `<img src="${state.image}" alt="업로드된 신분증"><p class="done">✓ 업로드 완료</p>`
+    : '<div class="icon">📷</div><p class="hint">클릭하여 파일 선택 또는 드래그 앤 드롭</p>';
+}
+const drop = $("drop");
+drop.addEventListener("click", () => $("fileInput").click());
+$("fileInput").addEventListener("change", (e) => { const f = e.target.files?.[0]; if (f) handleFile(f); e.target.value = ""; });
+drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("drag"); });
+drop.addEventListener("dragleave", () => drop.classList.remove("drag"));
+drop.addEventListener("drop", (e) => { e.preventDefault(); drop.classList.remove("drag"); const f = e.dataTransfer.files?.[0]; if (f) handleFile(f); });
+
+// ---- 제출 ----
+$("form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const v = (id) => $(id).value.trim();
+  if (!state.date || !state.slot) { showMsg("error", "날짜와 시간대를 선택해주세요."); return; }
+  if (!v("representativeName") || !v("studentId") || !v("phoneNumber") || !v("totalRenters") || !v("otherRenters")) {
+    showMsg("error", "모든 필수 항목을 입력해주세요."); return;
+  }
+  if (!state.image) { showMsg("error", "학생증 사진/모바일 ID 캡처를 업로드해주세요."); return; }
+
+  const btn = $("submit");
+  btn.disabled = true; btn.textContent = "예약 처리 중..."; showMsg(null);
+  try {
+    // text/plain 으로 보내야 Apps Script에서 CORS 사전요청(preflight) 없이 받을 수 있습니다.
+    const res = await fetch(SCRIPT_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({
+        date: state.date, timeSlot: state.slot,
+        representativeName: v("representativeName"), studentId: v("studentId"),
+        phoneNumber: v("phoneNumber"), totalRenters: v("totalRenters"),
+        otherRenters: v("otherRenters"), idCardImage: state.image
+      })
+    });
+    const data = await res.json();
+    if (data.ok) {
+      showMsg("success", "예약이 완료되었습니다! 🎉");
+      $("form").reset();
+      Object.assign(state, { date: "", slot: "", booked: [], image: null });
+      renderSlots(); renderImage();
+    } else {
+      showMsg("error", data.error || "예약에 실패했습니다.");
+      if (state.date) loadBookings(state.date);
+    }
+  } catch (err) {
+    showMsg("error", `예약 중 오류가 발생했습니다: ${err instanceof Error ? err.message : "알 수 없는 오류"}`);
+  } finally {
+    btn.disabled = false; btn.textContent = "예약 신청하기";
+  }
+});
+</script>
+</body>
+</html>
